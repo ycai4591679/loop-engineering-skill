@@ -1,0 +1,60 @@
+# {{PROJECT_NAME}} 循环配置
+# 由 loop-engineering skill 生成于 {{DATE}}
+# 这份配置描述一个循环的 触发器 / 停止条件 / 护栏 / 子智能体 / 记忆指针。
+# audit_loop.py 会读取本文件来评估 readiness。
+
+name: "{{PROJECT_NAME}}"
+
+# 循环类型（见 references/loop-types.md 选型表）
+# 可选: react | reflexion | plan-execute | ooda | dual-loop | multi-agent | ralph | goal
+loop_type: "react"
+
+# 开环还是闭环（生产默认 closed）
+mode: "closed"  # open | closed
+
+# --- 触发器 Automations ---
+trigger:
+  kind: "manual"        # event | scheduled | manual
+  schedule: ""          # 例: "cron: 0 9 * * *"（每天早上 9 点）
+  event: ""             # 例: "pr.opened" / "file.changed" / "ci.failed"
+
+# --- 记忆 / 状态脊梁 ---
+memory:
+  state_file: "state.progress.md"   # 落盘的状态文件（每轮先读后写）
+  backend: "file"                   # file | linear | sqlite | vector
+
+# --- 护栏与停止条件（必备，不可省）---
+guardrails:
+  max_iterations: 10                # 硬迭代上限
+  token_budget: 500000              # 每次运行的 token 预算
+  cost_budget_usd: 5.0              # 每次运行的美元预算
+  no_progress_exit: true           # 几轮无变化即退出
+  no_progress_window: 3            # 无进展检测窗口（轮）
+  stop_condition: ""               # 可验证完成判定，例: "pytest tests/ 全绿 且 ruff 无告警"
+  task_timeout_sec: 3600           # 任务级超时
+  tool_timeout_sec: 120            # 单工具调用超时
+  human_in_the_loop:               # 这些不可逆动作前必须人工确认
+    - "database.write"
+    - "deploy"
+    - "external_api.call"
+
+# --- 子智能体（把"写的"和"验的"拆开）---
+sub_agents:
+  maker:
+    role: "实现修复/功能"
+    model: ""                      # 例: 强模型
+  checker:
+    role: "对着规格与测试独立验证"
+    model: ""                      # 独立/更强模型，不给自己打分
+    isolation: "worktree"
+  explorer:
+    role: "只读探路/侦察"
+    model: ""                      # 快速/便宜模型
+
+# --- 连接器（让循环触达真实工具，基于 MCP）---
+connectors:
+  - ""                             # 例: github / linear / slack / postgres
+
+# --- 可观测性 ---
+observability:
+  structured_logging: true         # 每阶段记录 推理/工具/参数/结果
